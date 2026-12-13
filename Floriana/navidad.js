@@ -102,6 +102,19 @@
       return r.top > 60 && (r.bottom < window.innerHeight - 40 || r.top < window.innerHeight * 0.35);
     }
 
+    // en el móvil los pasos van en una columna: Papá Noel baja haciendo eses suaves, pasando por el
+    // hueco libre al lado de cada paso (a la derecha si el texto va a la izquierda, y al revés)
+    function rutaMovil(P) {
+      const g = [[-70, P[0].T - 70], [W * 0.35, P[0].T - 40]];
+      let lado = 1;
+      P.forEach((p) => {
+        if (p.cx < W * 0.45) lado = 1; else if (p.cx > W * 0.55) lado = -1; else lado = -lado;
+        const x = lado > 0 ? W - 20 : 20;
+        g.push([x, p.T + p.h * 0.2], [x - lado * 6, p.cy], [x, p.B - p.h * 0.15]);
+      });
+      return g;
+    }
+
     // ruta dibujada por el cliente, pasada a limpio: rodea el I entero, sube por el II, da la vuelta
     // al III, gira alrededor del IV, del V y del VI y sale por la derecha. Los puntos se calculan
     // a partir de dónde está cada paso, así se adapta a cualquier pantalla, y se unen con una curva
@@ -115,7 +128,7 @@
       });
       if (P.length < 6) return null;
       const [I, II, III, IV, V, VI] = P, m = Math.min(60, W * 0.05);
-      const g = [
+      const g = W < 700 ? rutaMovil(P) : [
         [-80, I.B + 110], [W * 0.05, I.B + 45],                                   // entra por la izquierda, por debajo del I
         [I.cx, I.B + 30], [I.R + m, I.cy + I.h * 0.15], [I.R + m * 0.6, I.T + I.h * 0.1],
         [I.cx, I.T - m * 0.5], [I.L - m * 0.8, I.cy - I.h * 0.1], [I.L - m * 0.2, I.B - 5],
@@ -134,7 +147,8 @@
         [VI.cx, VI.B + 30], [VI.R + m, VI.B + 10],                                 // gira alrededor del VI
       ];
       const salida0 = g.length;
-      g.push([W * 0.85, VI.cy + 10], [W + 120, VI.cy - 40]);                       // y se pierde por la derecha
+      if (W < 700) g.push([W * 0.55, VI.B + 60], [W + 90, VI.B + 20]);
+      else g.push([W * 0.85, VI.cy + 10], [W + 120, VI.cy - 40]);                       // y se pierde por la derecha
       // Catmull-Rom centrípeta
       const dist = (p, q) => Math.max(1e-3, Math.sqrt(Math.hypot(q[0] - p[0], q[1] - p[1])));
       const cr = (p0, p1, p2, p3, u) => {
@@ -248,7 +262,7 @@
       ctx.clearRect(0, 0, W, H);
       if (!actual && t >= siguiente && primerPasoALaVista()) {
         const r = ruta();
-        if (r) actual = { r, d: 0, vel: W < 700 ? 110 : 150, base: W < 700 ? 0.5 : 0.8, estela: [] };
+        if (r) actual = { r, d: 0, vel: W < 700 ? 85 : 150, base: W < 700 ? 0.42 : 0.8, estela: [] };
       }
       if (actual) {
         actual.d += actual.vel * dt;
